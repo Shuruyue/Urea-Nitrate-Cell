@@ -12,7 +12,7 @@ Output: fitted parameters ± standard errors and the RMS relative error of each 
 import numpy as np
 from scipy.optimize import least_squares, brentq
 from . import model as m
-from .yao2025 import FIG3B, FIG11A_UOR, FIG11A_OER, REPORTED
+from .yao2025 import FIG3B, FIG11A_UOR, FIG11A_OER
 
 
 def _residual_variance(s):

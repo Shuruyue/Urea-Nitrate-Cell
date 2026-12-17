@@ -77,7 +77,6 @@ def _run():
         return {k: v for k, v in tot.items() if v != 0}
 
 
-    E = ("e", "", -1)
     REACTIONS = {
         "UOR: CO(NH2)2 + 6OH- → N2 + 5H2O + CO2 + 6e-":
             ([(1, "CO(NH2)2", 0), (6, "OH", -1)], [(1, "N2", 0), (5, "H2O", 0), (1, "CO2", 0), (6, "", -1)]),
