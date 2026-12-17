@@ -255,7 +255,7 @@ a { color: var(--accent-ink); }
         <div class="card src">
           <h3>Limitations and sources</h3>
           <p>Single Tafel slopes, a fixed diffusion layer, HER kinetics unaffected by nitrate; no by-products (nitrite, urea over-oxidation), pH drift or membrane potentials; urea is taken to be in excess at the anode.</p>
-          <p><b>Data:</b> LSV curves digitized from M. Yao et al., <i>Sustainability</i> 17, 3835 (2025), CC BY 4.0. <b>Thermodynamics:</b> NBS tables (Wagman et al., 1982). <b>Nitrate diffusion coefficient:</b> CRC Handbook of Chemistry and Physics.</p>
+          <p><b>Data:</b> LSV curves digitized from Q. Yao et al., <i>Sustainability</i> 17, 3835 (2025), CC BY 4.0. <b>Thermodynamics:</b> NBS tables (Wagman et al., 1982). <b>Nitrate diffusion coefficient:</b> CRC Handbook of Chemistry and Physics.</p>
         </div>
       </section>
     </main>
@@ -511,7 +511,15 @@ const CONTROLS = {
 const P0 = Object.assign({}, DATA.scenarios.S1);
 const DEFAULT = Object.assign({ tab: "cell", j: 10, ref: true, UOR_on: true }, P0);
 const S = Object.assign({}, DEFAULT);
-for (const [k, v] of new URLSearchParams(location.hash.slice(1))) if (k in DEFAULT) S[k] = typeof DEFAULT[k] === "number" ? (isFinite(+v) ? +v : DEFAULT[k]) : typeof DEFAULT[k] === "boolean" ? v === "1" : v;
+// state from the link: own keys only (not "constructor" and the like), numbers clamped to their control's range
+const RANGE = Object.fromEntries(Object.values(CONTROLS).flat().map((c) => [c.k, c]));
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
+  if (!Object.prototype.hasOwnProperty.call(DEFAULT, k)) continue;
+  const d = DEFAULT[k], r = RANGE[k];
+  if (typeof d === "number") S[k] = v !== "" && isFinite(+v) ? (r ? Math.min(r.max, Math.max(r.min, +v)) : +v) : d;
+  else if (typeof d === "boolean") S[k] = v === "1";
+  else S[k] = v;
+}
 const theme = new URLSearchParams(location.search).get("theme"); if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
 function saveHash() { const p = new URLSearchParams(); for (const k in DEFAULT) if (S[k] !== DEFAULT[k]) p.set(k, typeof S[k] === "boolean" ? (S[k] ? "1" : "0") : S[k]); history.replaceState(null, "", p.toString() ? "#" + p.toString() : location.pathname + location.search); }
 const params = () => { const p = {}; for (const k in P0) p[k] = S[k] ?? P0[k]; p.UOR_on = S.UOR_on !== false; return p; };
@@ -541,6 +549,7 @@ for (const [k, lab] of [["UOR_lit", "0.37 V (literature)"], ["UOR_calc", "0.072 
 $("cUor").addEventListener("change", () => { S.UOR_on = $("cUor").checked; update(); });
 $("cRef").addEventListener("change", () => { S.ref = $("cRef").checked; update(); });
 const TABS = ["cell", "data", "batch", "model"];
+if (!TABS.includes(S.tab)) S.tab = DEFAULT.tab;
 for (const t of TABS) $("t-" + t).addEventListener("click", () => { S.tab = t; update(); });
 
 // =================================================================== charts
@@ -628,11 +637,12 @@ function renderParams(p) {
 function renderReadouts(p, op) {
   const box = $("readouts"); box.textContent = "";
   const ro = (k, v, unit, s, cls) => { const d = el("div", "ro"); d.append(el("div", "k", k)); const vv = el("div", "v" + (cls ? " " + cls : ""), v); if (unit) vv.append(el("small", null, " " + unit)); d.append(vv); if (s) d.append(el("div", "s", s)); box.append(d); };
-  ro(`Cell voltage at ${+S.j.toPrecision(3)} mA cm⁻²`, sgn(op.V), "V", op.V > 0 ? `delivers ${(op.V * S.j).toFixed(2)} mW cm⁻²` : `needs ${(-op.V * S.j).toFixed(2)} mW cm⁻² of external power`, op.V > 0 ? "pos" : "neg");
+  ro(`Cell voltage at ${+S.j.toPrecision(3)} mA cm⁻²`, sgn(op.V), "V", !isFinite(op.V) ? "no solution" : op.V > 0 ? `delivers ${(op.V * S.j).toFixed(2)} mW cm⁻²` : `needs ${(-op.V * S.j).toFixed(2)} mW cm⁻² of external power`, op.V > 0 ? "pos" : "neg");
   ro("Anode / cathode potential", `${f3(op.Ea)} / ${sgn(op.Ec)}`, "V", `overpotentials ${f3(op.Ea - p.E0_UOR)} and ${f3(E0.NO3RR - op.Ec)} V`);
   ro("Nitrate Faradaic efficiency", pct(op.FE_NO3, 1), null, `HER takes ${pct(1 - op.FE_NO3, 1)}; j_lim ${jLimNo3(p.C_NO3, p.delta_um).toFixed(1)} mA cm⁻²`);
   ro("Urea Faradaic efficiency", pct(op.FE_UOR, 1), null, p.UOR_on === false ? "no urea: the anode evolves oxygen" : `OER takes ${pct(1 - op.FE_UOR, 1)}`);
   const ctl = solveCell(S.j, Object.assign({}, p, { UOR_on: false }));
+  if (!isFinite(op.V)) { $("answer").innerHTML = "<p>No solution for these parameters (see the message above).</p>"; return; }
   $("answer").innerHTML = `<p>At ${+S.j.toPrecision(3)} mA cm⁻² and ${+p.C_NO3.toPrecision(3)} mM nitrate the cell ${op.V > 0 ? `<b>delivers power</b> (${sgn(op.V)} V)` : `<b>needs an external bias of ${f3(-op.V)} V</b>`}. ` + (p.UOR_on === false ? "With no urea the anode only evolves oxygen." : `Urea saves ${f3(op.V - ctl.V)} V compared with an anode that only evolves oxygen.`) + ` A self-powered cell needs the two overpotentials and jR<sub>Ω</sub> together to stay below E°<sub>cell</sub> = ${f3(E0.NO3RR - p.E0_UOR)} V.</p>`;
 }
 function update(skip) {
@@ -641,7 +651,7 @@ function update(skip) {
   for (const b of $("segE0").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Math.abs(+b.dataset.v - S.E0_UOR) < 1e-9));
   $("cUor").checked = S.UOR_on !== false; $("cRef").checked = S.ref; syncs.forEach((s) => s(skip));
   const p = params(), op = solveCell(S.j, p);
-  const bad = !isFinite(op.V); $("alert").hidden = !bad; if (bad) $("alert").textContent = "No solution for these parameters: an electrode cannot carry this current between −3 V and its equilibrium potential.";
+  const bad = !isFinite(op.V); $("alert").hidden = !bad; if (bad) $("alert").textContent = "No solution for these parameters: the anode cannot carry this current between its equilibrium potential and +3 V, or the cathode between its equilibrium potential and −3 V.";
   renderReadouts(p, op);
   if (S.tab === "cell") renderCell(p, op); else if (S.tab === "data") renderData(p); else if (S.tab === "batch") renderBatch(p); else renderParams(p);
   saveHash();

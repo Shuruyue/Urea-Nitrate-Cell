@@ -119,7 +119,7 @@ Explicit Euler with a 10 s step; reducing the step to 2 s changes treatment time
 
 ### Calibration
 
-The measured LSV potential contains an uncompensated ohmic drop, so the fit uses $E_\mathrm{true} = E_\mathrm{meas} \mp jR_\mathrm{u}$ (− anode, + cathode). The cathode is fitted to the 0, 1, 10 and 100 mM curves (127 points); the 50 mM curve is held out.
+The measured LSV potential contains an uncompensated ohmic drop, so the fit uses $`E_\mathrm{true} = E_\mathrm{meas} \mp jR_\mathrm{u}`$ (− anode, + cathode). The cathode is fitted to the 0, 1, 10 and 100 mM curves (127 points); the 50 mM curve is held out.
 
 ![Calibration](docs/figures/f_calibration.png)
 
