@@ -139,6 +139,8 @@ The measured LSV potential contains an uncompensated ohmic drop, so the fit uses
 | Ohmic resistance R_Ω | 1 Ω cm² | assumed (zero-gap AEM cell) |
 | Scenarios S2, S3 | see `model.py` | assumed improved / ideal catalysts |
 
+The anode keeps the Tafel slope reported by Yao 2025. Fitting all anode parameters freely to Fig. 11a gives b = 21.7 ± 1.4 mV/dec with a 2.8 % RMS error; a slope that low probably includes the Ni²⁺/Ni³⁺ pre-oxidation current of the nickel catalyst, so the reported 44.2 mV/dec is used. The kinetics are anchored at E₁₀, so the results at 10 mA cm⁻² hardly depend on this choice.
+
 ## Key Results
 
 At 10 mA cm⁻² and 100 mM nitrate:
